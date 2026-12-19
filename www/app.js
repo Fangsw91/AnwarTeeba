@@ -344,6 +344,8 @@ function saveEdit() {
 }
 $('edPrice').addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); confirmPrice(); } });
 
+function closeKeyboard() { const el = document.activeElement; if (el && el !== document.body && el.blur) el.blur(); }
+
 function showNotFound() {
   hideAll();
   const box = $('toast'), el = document.createElement('div');
@@ -421,7 +423,7 @@ async function addCurrent() {
     toast(`${replace ? 'تم استبدال الكمية' : 'تمت إضافة ' + nf.format(qty)} — المجموع ${nf.format(r.counted)} ${p.unit}`, 'ok');
     hideAll(); okPop();
     $('q').value = '';
-    $('q').focus();
+    closeKeyboard();   // الكيبورد يبقى مخفياً حتى يضغط المستخدم على حقل يحتاج الكتابة
     loadRecent(); renderFav(); updateBar();
   } catch (e) { toast(e.message, 'err'); }
   finally { adding = false; $('addBtn').disabled = false; }
@@ -682,7 +684,7 @@ $('manualForm').addEventListener('submit', async ev => {
     const p = await store.addProduct({ name, unit });
     await store.updateProduct(p.id, { cost: price, tax: Number(mnTax), unit });
     const r = await store.addCount(p.id, qty, counter());
-    closeManual(); okPop();
+    closeManual(); okPop(); closeKeyboard();
     toast(`أُضيف «${name}» — ${nf.format(qty)} ${unit}`, 'ok');
     refreshHeader(); loadRecent(); renderFav(); updateBar();
   } catch (e) { toast(e.message, 'err'); }
