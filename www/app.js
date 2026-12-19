@@ -145,15 +145,14 @@ function sha256(str) {
   return h.map(x => (x >>> 0).toString(16).padStart(8, '0')).join('');
 }
 const LOCK_HASH = '5bfea5d2c912aedf3cdb15ab1fec265f40eddc70ee21e5961c160cd78d54422f';
-let unlocked = false;
-function askPassword() {
+function askPassword(msg) {
   return new Promise(res => {
-    $('lockInput').value = ''; $('lock').hidden = false; setTimeout(() => $('lockInput').focus(), 50);
+    $('lockMsg').textContent = msg || 'أدخل كلمة السر'; $('lockInput').value = ''; $('lock').hidden = false; setTimeout(() => $('lockInput').focus(), 50);
     const done = v => { $('lock').hidden = true; $('lockForm').onsubmit = $('lockNo').onclick = null; res(v); };
     $('lockNo').onclick = () => done(false);
     $('lockForm').onsubmit = ev => {
       ev.preventDefault();
-      if (sha256('jard26|' + $('lockInput').value) === LOCK_HASH) { unlocked = true; FX.ok(); done(true); }
+      if (sha256('jard26|' + $('lockInput').value) === LOCK_HASH) { FX.ok(); done(true); }
       else { toast('كلمة السر غير صحيحة', 'err'); const b = document.querySelector('#lock .cf-box'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); $('lockInput').select(); }
     };
   });
@@ -174,7 +173,6 @@ if (document.fonts && document.fonts.load) ['400', '600', '700'].forEach(w => do
 function showTab(tab) {
   document.documentElement.style.setProperty('--dir', TAB_ORDER.indexOf(tab) > TAB_ORDER.indexOf(curTab) ? -1 : (TAB_ORDER.indexOf(tab) < TAB_ORDER.indexOf(curTab) ? 1 : 0));
   curTab = tab;
-  if (tab !== 'settings') unlocked = false;   // الإعدادات تُقفل عند مغادرتها
   document.querySelector('.bar').classList.toggle('mini', tab !== 'count');
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
   ['count', 'report', 'products', 'reports', 'settings'].forEach(t => { $('tab-' + t).hidden = t !== tab; });
@@ -187,7 +185,6 @@ function showTab(tab) {
 }
 $('nav').addEventListener('click', async ev => {
   const b = ev.target.closest('button'); if (!b) return;
-  if (b.dataset.tab === 'settings' && !unlocked && !(await askPassword())) return;
   showTab(b.dataset.tab);
 });
 
@@ -962,6 +959,7 @@ $('resetBtn').addEventListener('click', async () => {
   catch (e) { toast(e.message, 'err'); }
 });
 $('wipeBtn').addEventListener('click', async () => {
+  if (!(await askPassword('أدخل كلمة السر لمسح كل شيء'))) return;
   if (!(await askConfirm('سيتم مسح كل الأصناف وكل العدّ من هذا الجهاز. متابعة؟', 'متابعة'))) return;
   if (!(await askConfirm('هل أنت متأكد؟ لا يمكن التراجع عن هذا الإجراء.', 'نعم، امسح'))) return;
   try { await store.wipeAll(); toast('تم المسح', 'ok'); showTab('count'); }

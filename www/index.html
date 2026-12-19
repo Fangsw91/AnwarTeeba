@@ -345,7 +345,7 @@
     <div class="card stack danger-zone">
       <h3 class="h-ic"><svg class="ic"><use href="#i-refresh"/></svg>تصفير</h3>
       <button class="btn danger block" id="resetBtn"><svg class="ic"><use href="#i-refresh"/></svg>بدء جرد جديد (مسح العدّ وإبقاء الأصناف)</button>
-      <button class="btn ghost block" id="wipeBtn"><svg class="ic"><use href="#i-trash"/></svg>مسح كل شيء (الأصناف والعدّ)</button>
+      <button class="btn ghost block" id="wipeBtn"><svg class="ic"><use href="#i-lock"/></svg>مسح كل شيء (الأصناف والعدّ) - بكلمة سر</button>
     </div>
   </section>
 
@@ -394,7 +394,7 @@
 <div id="lock" hidden>
   <form class="cf-box" id="lockForm" autocomplete="off">
     <div class="lock-ic"><svg class="ic"><use href="#i-lock"/></svg></div>
-    <div class="cf-msg">أدخل كلمة السر لفتح الإعدادات</div>
+    <div class="cf-msg" id="lockMsg">أدخل كلمة السر</div>
     <input id="lockInput" type="password" autocomplete="off" placeholder="كلمة السر">
     <div class="cf-btns">
       <button type="submit" class="btn" id="lockOk"><svg class="ic"><use href="#i-check"/></svg>فتح</button>
