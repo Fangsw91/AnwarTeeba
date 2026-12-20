@@ -825,7 +825,10 @@ $('bulkBtn').addEventListener('click', async () => {
   if (!n || !(await askConfirm(`تحديد ضريبة ${rate}% لـ ${nf.format(n)} صنف مطابق لـ «${q}»؟`, 'تحديد'))) return;
   try {
     const c = await store.bulkSetTax(q, rate);
-    $('bulkRes').textContent = `تم تحديد ${rate}% لـ ${nf.format(c)} صنف.`;
+    const msg = `تم تحديد الضريبة ${rate}% لـ ${nf.format(c)} صنف`;
+    $('bulkRes').textContent = msg + '.';
+    toast(msg, 'ok');
+    $('bulkQ').value = '';      // يختفي الجدول، ويظهر من جديد عند الكتابة
     updateBulk();
   } catch (e) { toast(e.message, 'err'); }
 });
