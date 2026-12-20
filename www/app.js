@@ -787,7 +787,8 @@ $('sampleBtn').addEventListener('click', async () => {
 
 /* ---------- ضريبة جماعية ---------- */
 function updateBulk() {
-  const q = $('bulkQ').value.trim();
+  lastBulkQ = $('bulkQ').value;
+  const q = lastBulkQ.trim();
   const tbl = $('bulkTbl'), wrap = $('bulkTblWrap');
   tbl.textContent = ''; wrap.hidden = true;
   let n = 0;
@@ -810,7 +811,12 @@ function updateBulk() {
   const unset = store.taxReport().cats.slice(-1)[0].products;
   $('taxUnset').textContent = unset ? `أصناف بدون ضريبة محددة: ${nf.format(unset)} (تُحتسب 0% في التقارير)` : 'كل الأصناف لها ضريبة محددة.';
 }
-$('bulkQ').addEventListener('input', debounce(updateBulk, 200));
+/* تحديث حي: أحداث الكتابة + فحص دوري، لأن بعض لوحات المفاتيح (الاقتراحات والتصحيح التلقائي) لا ترسل حدث الإدخال بانتظام */
+let lastBulkQ = null;
+const bulkTick = () => { if ($('bulkQ').value !== lastBulkQ) updateBulk(); };
+const bulkSoon = debounce(bulkTick, 40);
+['input', 'keyup', 'change', 'search', 'paste', 'cut', 'compositionupdate', 'compositionend'].forEach(ev => $('bulkQ').addEventListener(ev, bulkSoon));
+setInterval(() => { if (!$('tab-products').hidden) bulkTick(); }, 250);
 $('bulkBtn').addEventListener('click', async () => {
   const q = $('bulkQ').value.trim();
   if (!q) { toast('اكتب كلمة بحث أولاً', 'err'); return; }

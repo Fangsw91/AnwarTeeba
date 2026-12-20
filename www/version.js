@@ -1,1 +1,1 @@
-window.JARD_VERSION="1.2.2";
+window.JARD_VERSION="1.2.3";
