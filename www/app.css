@@ -516,3 +516,12 @@ body.mn-open { overflow: hidden; }
 }
 @media (prefers-reduced-motion: reduce) { .scan-fab { animation: none; } }
 #tab-count { padding-bottom: 4.5rem; }
+
+/* توهّج زر الكاميرا بلون ثيم التطبيق */
+.scan-fab { background: linear-gradient(145deg, #4a3fb5, var(--brand)); box-shadow: 0 8px 22px rgba(59,47,148,.55), 0 0 18px rgba(91,79,209,.7); animation: fabGlowBrand 2.4s ease-in-out infinite; }
+@keyframes fabGlowBrand {
+  0%, 100% { box-shadow: 0 8px 22px rgba(59,47,148,.5), 0 0 12px rgba(91,79,209,.55), 0 0 0 0 rgba(91,79,209,.5); }
+  50% { box-shadow: 0 8px 26px rgba(59,47,148,.7), 0 0 28px rgba(110,98,235,.9), 0 0 0 12px rgba(91,79,209,0); }
+}
+:root[data-theme="dark"] .scan-fab { background: linear-gradient(145deg, #6a5de0, #4a3fb5); }
+@media (prefers-reduced-motion: reduce) { .scan-fab { animation: none; } }

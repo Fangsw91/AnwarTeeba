@@ -281,8 +281,10 @@ function pickUnit(box, ev) { const b = ev.target.closest('button'); if (!b) retu
 const TAX_CHIPS = [['0', '0%'], ['1', '1%'], ['2', '2%'], ['4', '4%'], ['5', '5%'], ['10', '10%'], ['16', '16%']];
 $('edChips').innerHTML = TAX_CHIPS.map(([v, t]) => `<button type="button" data-v="${v}">${t}</button>`).join('');
 function markChips() { document.querySelectorAll('#edChips button').forEach(b => b.classList.toggle('on', b.dataset.v === $('edTax').value)); }
+let editMode = false;   // تعديل صنف ضريبته محددة سابقاً: بدون أي رسائل تأكيد
 $('edChips').addEventListener('click', async ev => {
   const b = ev.target.closest('button'); if (!b) return;
+  if (editMode) { $('edTax').value = b.dataset.v; markChips(); await saveEdit(); return; }
   const prev = $('edTax').value;
   $('edTax').value = b.dataset.v; markChips();
   if (!(await askConfirm(`نسبة الضريبة ${b.textContent} لهذا الصنف.\nهل هي صحيحة؟`, 'نعم، تأكيد'))) { $('edTax').value = prev; markChips(); return; }
@@ -310,7 +312,22 @@ function showStep(second) {
     $('qty').placeholder = 'الكمية (' + u + ')';
   }
 }
-$('editPT').addEventListener('click', () => { $('fUnit').hidden = true; $('fTax').hidden = true; $('priceNext').hidden = false; showStep(false); updateReady(); });
+async function finishEdit() {
+  const v = parseFloat($('edPrice').value);
+  if ($('edPrice').value.trim() !== '' && (!isFinite(v) || v <= 0)) { toast('أدخل سعراً صحيحاً', 'err'); $('edPrice').focus(); return; }
+  $('edPrice').blur();
+  await saveEdit();
+  editMode = false; $('editDone').hidden = true;
+  showStep(true); updateReady();
+}
+$('editDone').addEventListener('click', finishEdit);
+$('editPT').addEventListener('click', () => {
+  if (current && current.tax != null) {   // الضريبة محددة: تعديل مباشر للسعر والوحدة والضريبة معاً دون تأكيدات
+    editMode = true;
+    $('fUnit').hidden = false; $('fTax').hidden = false; $('priceNext').hidden = true; $('editDone').hidden = false;
+    showStep(false); updateReady(); return;
+  }
+  $('fUnit').hidden = true; $('fTax').hidden = true; $('priceNext').hidden = false; showStep(false); updateReady(); });
 function fillEdit() {
   renderUnits($('edUnits'), current.unit); $('qty').placeholder = 'الكمية (' + current.unit + ')';
   $('edPriceLbl').textContent = 'سعر الشراء للوحدة (شامل الضريبة)';
@@ -320,6 +337,7 @@ function fillEdit() {
   $('edTax').value = current.tax == null ? '' : String(current.tax);
   $('savedMark').textContent = '';
   markChips();
+  editMode = false; $('editDone').hidden = true;
   $('fUnit').hidden = true; $('fTax').hidden = true; $('priceNext').hidden = false;
   showStep(current.tax != null);
 }
@@ -342,7 +360,7 @@ function saveEdit() {
   });
   return savingEdit;
 }
-$('edPrice').addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); confirmPrice(); } });
+$('edPrice').addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); editMode ? finishEdit() : confirmPrice(); } });
 
 function closeKeyboard() { const el = document.activeElement; if (el && el !== document.body && el.blur) el.blur(); }
 
