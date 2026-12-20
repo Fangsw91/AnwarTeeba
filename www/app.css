@@ -502,3 +502,17 @@ body.mn-open { overflow: hidden; }
 .bulk-tbl table { font-size: 0.8125rem; }
 .bulk-tbl th, .bulk-tbl td { padding: 7px 8px; }
 .bulk-tbl tr:last-child td { border-bottom: 0; }
+
+/* ---------- زر الكاميرا العائم (أسفل اليسار، بتوهّج أزرق) ---------- */
+.scan-fab { position: fixed; left: 16px; bottom: calc(100px + env(safe-area-inset-bottom)); z-index: 30; width: 3.6rem; height: 3.6rem; padding: 0; border: 0; border-radius: 50%;
+  display: grid; place-items: center; color: #fff; background: linear-gradient(145deg, #3d9bff, #1565d8);
+  box-shadow: 0 8px 22px rgba(30,120,255,.55), 0 0 18px rgba(61,155,255,.65); animation: fabGlow 2.4s ease-in-out infinite; }
+.scan-fab[hidden] { display: none; }
+.scan-fab .ic { width: 1.7rem; height: 1.7rem; }
+.scan-fab:active { transform: scale(.93); }
+@keyframes fabGlow {
+  0%, 100% { box-shadow: 0 8px 22px rgba(30,120,255,.5), 0 0 12px rgba(61,155,255,.5), 0 0 0 0 rgba(61,155,255,.45); }
+  50% { box-shadow: 0 8px 26px rgba(30,120,255,.7), 0 0 26px rgba(61,155,255,.85), 0 0 0 12px rgba(61,155,255,0); }
+}
+@media (prefers-reduced-motion: reduce) { .scan-fab { animation: none; } }
+#tab-count { padding-bottom: 4.5rem; }

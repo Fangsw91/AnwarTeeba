@@ -177,11 +177,11 @@ function showTab(tab) {
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
   ['count', 'report', 'products', 'reports', 'settings'].forEach(t => { $('tab-' + t).hidden = t !== tab; });
   moveNavInd(false);
-  if (tab !== 'count') stopScanner();
+  if (tab !== 'count') { stopScanner(); releaseWarm(); }
   if (tab === 'count') { refreshHeader(); loadRecent(); }
   if (tab === 'report') { renderStats(); loadRecent(); }
   if (tab === 'products') { $('cePanel').hidden = true; loadCe(); loadReport(false); $('pCount').textContent = nf.format(store.productCount); updateBulk(); }
-  if (tab === 'settings') { $('pCount').textContent = nf.format(store.productCount); $('setName').value = store.getMeta('deviceName', ''); $('setStocktake').value = stocktakeName(); $('setCompany').value = store.getMeta('companyName', 'أنوار طيبة للتموين'); markFont(); markSound(); markTheme(); }
+  if (tab === 'settings') { markAutoScan(); $('pCount').textContent = nf.format(store.productCount); $('setName').value = store.getMeta('deviceName', ''); $('setStocktake').value = stocktakeName(); $('setCompany').value = store.getMeta('companyName', 'أنوار طيبة للتموين'); markFont(); markSound(); markTheme(); }
 }
 $('nav').addEventListener('click', async ev => {
   const b = ev.target.closest('button'); if (!b) return;
@@ -425,6 +425,7 @@ async function addCurrent() {
     $('q').value = '';
     closeKeyboard();   // الكيبورد يبقى مخفياً حتى يضغط المستخدم على حقل يحتاج الكتابة
     loadRecent(); renderFav(); updateBar();
+    if (store.getMeta('autoScan', true) !== false) openScanner();   // الصنف التالي مباشرة
   } catch (e) { toast(e.message, 'err'); }
   finally { adding = false; $('addBtn').disabled = false; }
 }
@@ -462,7 +463,7 @@ $('recent').addEventListener('click', onRecentClick);
 $('recentMore').addEventListener('click', onRecentClick);
 
 /* ---------- ماسح الكاميرا (ZXing) ---------- */
-let scan = null, lastCode = '', lastAt = 0;
+let scan = null, lastCode = '', lastAt = 0, warm = null;
 const SCAN_FORMATS = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'itf'];
 
 async function openScanner() {
@@ -471,10 +472,15 @@ async function openScanner() {
   $('scanner').hidden = false;
   const st = scan = { stop: false, stream: null, timer: 0, detector: null, zx: null };
   try {
-    st.stream = await navigator.mediaDevices.getUserMedia({
-      audio: false,
-      video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } },
-    });
+    if (warm && warm.stream.getVideoTracks().some(t => t.readyState === 'live')) {   // تدفق جاهز: فتح فوري
+      clearTimeout(warm.timer); st.stream = warm.stream; warm = null;
+    } else {
+      releaseWarm();
+      st.stream = await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+      });
+    }
     if (st.stop) { st.stream.getTracks().forEach(t => t.stop()); return; }
     const track = st.stream.getVideoTracks()[0];
     const caps = (track.getCapabilities && track.getCapabilities()) || {};
@@ -534,15 +540,26 @@ async function scanFrame(st, v, n) {
   } catch (e) { return ''; }
 }
 
-function stopScanner() {
+/** تبقى الكاميرا "دافئة" 45 ثانية بعد قراءة باركود، ليُفتح الماسح فوراً عند الإضافة التالية */
+function releaseWarm() {
+  const w = warm; warm = null;
+  if (!w) return;
+  clearTimeout(w.timer);
+  w.stream.getTracks().forEach(t => { try { t.stop(); } catch (e) {} });
+  if (!scan) { try { $('video').srcObject = null; } catch (e) {} }
+}
+function stopScanner(keepWarm) {
   const st = scan; scan = null;
   if (st) {
     st.stop = true; clearTimeout(st.timer);
-    if (st.stream) st.stream.getTracks().forEach(t => { try { t.stop(); } catch (e) {} });
+    if (keepWarm === true && st.stream && st.stream.getVideoTracks().some(t => t.readyState === 'live')) {
+      warm = { stream: st.stream, timer: setTimeout(releaseWarm, 45000) };
+    } else if (st.stream) st.stream.getTracks().forEach(t => { try { t.stop(); } catch (e) {} });
   }
-  try { $('video').srcObject = null; } catch (e) {}
+  if (!warm) { try { $('video').srcObject = null; } catch (e) {} }
   $('scanner').hidden = true;
 }
+document.addEventListener('visibilitychange', () => { if (document.hidden) { stopScanner(); releaseWarm(); } });
 
 $('torchBtn').addEventListener('click', async () => {
   if (!scan || !scan.track) return;
@@ -552,12 +569,12 @@ $('torchBtn').addEventListener('click', async () => {
 
 function onScanned(code) {
   if (navigator.vibrate) navigator.vibrate(60);
-  stopScanner();
+  stopScanner(true);
   $('q').value = code;
   enqueue(() => doLookup(code, true));
 }
 $('scanBtn').addEventListener('click', openScanner);
-$('scanClose').addEventListener('click', stopScanner);
+$('scanClose').addEventListener('click', () => { stopScanner(); releaseWarm(); });
 
 /* ---------- النتائج ---------- */
 function renderStats() {
@@ -872,6 +889,27 @@ $('soundSeg').addEventListener('click', async ev => {
   await store.setMeta('sound', FX.on);
   markSound(); FX.ok();
 });
+
+function markAutoScan() {
+  const on = store.getMeta('autoScan', true) !== false;
+  document.querySelectorAll('#autoScanSeg button').forEach(b => b.classList.toggle('on', (b.dataset.v === '1') === on));
+}
+$('autoScanSeg').addEventListener('click', async ev => {
+  const b = ev.target.closest('button'); if (!b) return;
+  await store.setMeta('autoScan', b.dataset.v === '1');
+  markAutoScan(); FX.ok();
+});
+
+/* ---------- الزر العائم للكاميرا: يظهر في تبويب الجرد فقط، وبدون تغطية البطاقات والنوافذ ---------- */
+function syncFab() {
+  const open = id => { const e = $(id); return e && !e.hidden; };
+  $('scanBtn').hidden = !(open('tab-count') && !open('product') && !open('scanner') && !open('manual') && !open('confirm') && !open('lock') && !open('loading'));
+}
+{
+  const mo = new MutationObserver(syncFab);
+  ['tab-count', 'product', 'scanner', 'manual', 'confirm', 'lock', 'loading'].forEach(id => { const e = $(id); if (e) mo.observe(e, { attributes: true, attributeFilter: ['hidden'] }); });
+  syncFab();
+}
 
 /* ---------- إصدار التقارير ---------- */
 const loadScript = src => new Promise((ok, no) => {

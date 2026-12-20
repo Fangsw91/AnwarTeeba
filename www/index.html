@@ -81,7 +81,6 @@
     <form id="searchForm" class="card" autocomplete="off">
       <div class="row">
         <input id="q" placeholder="امسح الباركود أو اكتب اسم الصنف" enterkeyhint="search" autocapitalize="off" autocorrect="off">
-        <button type="button" class="btn" id="scanBtn" aria-label="مسح بالكاميرا"><svg class="ic"><use href="#i-scan"/></svg></button>
       </div>
     </form>
 
@@ -327,6 +326,15 @@
     </div>
 
     <div class="card stack">
+      <h3 class="h-ic"><svg class="ic"><use href="#i-scan"/></svg>الكاميرا بعد كل إضافة</h3>
+      <div class="note">تفتح الكاميرا تلقائياً بعد إضافة كل صنف لمسح الصنف التالي.</div>
+      <div class="seg" id="autoScanSeg">
+        <button type="button" data-v="1">تشغيل</button>
+        <button type="button" data-v="0">إيقاف</button>
+      </div>
+    </div>
+
+    <div class="card stack">
       <h3 class="h-ic"><svg class="ic"><use href="#i-moon"/></svg>المظهر</h3>
       <div class="seg" id="themeSeg">
         <button type="button" data-t="light">فاتح</button>
@@ -354,7 +362,8 @@
 
 </main>
 
-<nav class="nav" id="nav">
+<button type="button" id="scanBtn" class="scan-fab" aria-label="مسح بالكاميرا"><svg class="ic"><use href="#i-scan"/></svg></button>
+  <nav class="nav" id="nav">
   <span class="nav-ind" id="navInd"></span>
   <button data-tab="count" class="on"><i><svg class="ic"><use href="#i-scan"/></svg></i>الجرد</button>
   <button data-tab="report"><i><svg class="ic"><use href="#i-chart"/></svg></i>النتائج</button>
