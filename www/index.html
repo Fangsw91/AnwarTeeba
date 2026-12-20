@@ -199,8 +199,11 @@
       <h3 class="h-ic"><svg class="ic"><use href="#i-percent"/></svg>تحديد الضريبة للأصناف</h3>
       <input id="bulkQ" placeholder="كلمة البحث (مثال: المراعي)">
       <div class="note" id="bulkCount"></div>
+      <div class="tablewrap bulk-tbl" id="bulkTblWrap" hidden>
+        <table><thead><tr><th>الصنف</th><th>الوحدة</th><th>الضريبة الحالية</th></tr></thead><tbody id="bulkTbl"></tbody></table>
+      </div>
       <select id="bulkTax"><option value="0">0%</option><option value="1">1%</option><option value="2">2%</option><option value="4">4%</option><option value="5">5%</option><option value="10">10%</option><option value="16">16%</option></select>
-      <button class="btn block" id="bulkBtn"><svg class="ic"><use href="#i-percent"/></svg>تطبيق على الأصناف المطابقة</button>
+      <button class="btn block" id="bulkBtn"><svg class="ic"><use href="#i-percent"/></svg>تحديد الضريبة للأصناف المطابقة</button>
       <div id="bulkRes" class="note"></div>
       <div class="note" id="taxUnset"></div>
     </div>

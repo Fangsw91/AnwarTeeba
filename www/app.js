@@ -788,11 +788,24 @@ $('sampleBtn').addEventListener('click', async () => {
 /* ---------- ضريبة جماعية ---------- */
 function updateBulk() {
   const q = $('bulkQ').value.trim();
-  const n = store.countMatching(q);
-  const names = q ? store.lookupAll(q, 4).items.map(x => x.name).join('، ') : '';
-  $('bulkCount').textContent = q
-    ? (n ? `${nf.format(n)} صنف مطابق: ${names}${n > 4 ? '…' : ''}` : 'لا توجد أصناف مطابقة')
-    : `كل الأصناف (${nf.format(n)})`;
+  const tbl = $('bulkTbl'), wrap = $('bulkTblWrap');
+  tbl.textContent = ''; wrap.hidden = true;
+  let n = 0;
+  if (!q) {
+    $('bulkCount').textContent = 'اكتب كلمة بحث لعرض الأصناف المطابقة. لا يمكن تحديد الضريبة لكل الأصناف دفعة واحدة.';
+  } else {
+    const r = store.lookupAll(q, 8);
+    n = r.total;
+    $('bulkCount').textContent = n ? `${nf.format(n)} صنف مطابق${n > 8 ? ' (أول 8 في الجدول)' : ''}` : 'لا توجد أصناف مطابقة';
+    for (const x of r.items) {
+      const tr = document.createElement('tr');
+      const c1 = document.createElement('td'); c1.className = 'name'; c1.textContent = x.name;
+      const c2 = document.createElement('td'); c2.textContent = x.unit;
+      const c3 = document.createElement('td'); c3.textContent = x.tax == null ? 'غير محددة' : x.tax + '%';
+      tr.append(c1, c2, c3); tbl.appendChild(tr);
+    }
+    wrap.hidden = !r.items.length;
+  }
   $('bulkBtn').disabled = n === 0;
   const unset = store.taxReport().cats.slice(-1)[0].products;
   $('taxUnset').textContent = unset ? `أصناف بدون ضريبة محددة: ${nf.format(unset)} (تُحتسب 0% في التقارير)` : 'كل الأصناف لها ضريبة محددة.';
@@ -800,9 +813,10 @@ function updateBulk() {
 $('bulkQ').addEventListener('input', debounce(updateBulk, 200));
 $('bulkBtn').addEventListener('click', async () => {
   const q = $('bulkQ').value.trim();
+  if (!q) { toast('اكتب كلمة بحث أولاً', 'err'); return; }
   const n = store.countMatching(q);
   const rate = Number($('bulkTax').value);
-  if (!n || !(await askConfirm(`تحديد ضريبة ${rate}% لـ ${nf.format(n)} صنف${q ? ' (مطابقة لـ «' + q + '»)' : ' (كل الأصناف)'}؟`, 'تطبيق'))) return;
+  if (!n || !(await askConfirm(`تحديد ضريبة ${rate}% لـ ${nf.format(n)} صنف مطابق لـ «${q}»؟`, 'تحديد'))) return;
   try {
     const c = await store.bulkSetTax(q, rate);
     $('bulkRes').textContent = `تم تحديد ${rate}% لـ ${nf.format(c)} صنف.`;

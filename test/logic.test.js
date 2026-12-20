@@ -314,7 +314,9 @@ async function t(name, fn) {
     assert.equal(await T.bulkSetTax('مراعي', 16), 3);
     assert.ok(T.lookupAll('مراعي').items.every(x => x.tax === 16));
     await assert.rejects(() => T.bulkSetTax('مراعي', 3), /غير مدعومة/);
-    assert.equal(await T.bulkSetTax('', 0), 6);                               // نص فاضي = كل الأصناف
+    await assert.rejects(() => T.bulkSetTax('', 0), /كلمة بحث/);               // نص فاضي ممنوع
+    await assert.rejects(() => T.bulkSetTax('   ', 0), /كلمة بحث/);
+    assert.equal(await T.bulkSetTax('100', 0), 6);
     assert.equal(T.taxReport().cats.find(x => x.tax === null).products, 0);
   });
   await t('إعادة تشغيل: الضريبة والسعر المعدّل محفوظين', async () => {

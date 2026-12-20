@@ -337,7 +337,7 @@
       return view(p);
     }
 
-    /** يطبّق نسبة ضريبة على كل الأصناف المطابقة للبحث (النص الفاضي = كل الأصناف) */
+    /** يطبّق نسبة ضريبة على كل الأصناف المطابقة للبحث (النص الفاضي ممنوع) */
     function matchingProducts(text) {
       const m = makeMatcher(text);
       const out = [];
@@ -346,6 +346,7 @@
     }
     const countMatching = text => matchingProducts(text).length;
     async function bulkSetTax(text, tax) {
+      if (!String(text || '').trim()) throw new Error('اكتب كلمة بحث أولاً: لا يمكن تحديد الضريبة لكل الأصناف دفعة واحدة');
       if (tax !== null && !TAX_RATES.includes(Number(tax))) throw new Error('نسبة الضريبة غير مدعومة');
       const list = matchingProducts(text);
       const old = list.map(p => [p, p.tax, p.tm]);

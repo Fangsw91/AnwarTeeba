@@ -497,3 +497,8 @@ body.mn-open { overflow: hidden; }
 .bar::before { content: ""; position: absolute; right: 0; bottom: 0; height: 5px; width: var(--p, 0%); background: var(--accent); z-index: 2; border-radius: 4px 0 0 4px; transition: width .9s cubic-bezier(.2,.8,.2,1); }
 .bar .bar-add { background: var(--accent); border: 0; color: #fff; backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: 0 6px 16px rgba(224,31,38,.35); }
 .bar .bar-add:hover { background: var(--accent); }
+
+.bulk-tbl { max-height: 15rem; overflow-y: auto; border: 1px solid var(--line); border-radius: 12px; }
+.bulk-tbl table { font-size: 0.8125rem; }
+.bulk-tbl th, .bulk-tbl td { padding: 7px 8px; }
+.bulk-tbl tr:last-child td { border-bottom: 0; }
