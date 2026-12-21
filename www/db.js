@@ -78,6 +78,7 @@
   function createStore() {
     let db = null;
     let S = null;
+    let changeCb = null, dbNameUsed;
 
     function resetState() {
       S = {
@@ -117,7 +118,7 @@
     function write(stores, fn) {
       return new Promise((res, rej) => {
         const t = db.transaction(stores, 'readwrite');
-        t.oncomplete = () => res();
+        t.oncomplete = () => { res(); if (changeCb) try { changeCb(); } catch (e) {} };
         t.onerror = () => rej(t.error);
         t.onabort = () => rej(t.error || new Error('فشل الحفظ'));
         fn(t);
@@ -136,6 +137,7 @@
 
     async function init(dbName) {
       resetState();
+      dbNameUsed = dbName;
       db = await openDb(dbName || 'inventory-offline');
       const [prods, counts, metas] = await Promise.all([getAll('products'), getAll('counts'), getAll('meta')]);
       prods.forEach(p => { if (p.system === undefined) p.system = null; if (p.tax === undefined) p.tax = null; indexProduct(p); });
@@ -551,11 +553,18 @@
       uncounted: 'تقرير الأصناف غير المعدودة',
       income: 'تقرير ضريبة الدخل',
     };
+    /** فئات الضريبة للتقارير: غير المحدد يُحتسب ضمن 0% */
+    function reportCats(tr) {
+      const m = tr.cats.slice(0, -1).map(c => ({ ...c }));
+      const z = m.find(c => c.tax === 0), u = tr.cats[tr.cats.length - 1];
+      for (const k of ['products', 'items', 'qty', 'base', 'taxAmount', 'gross']) z[k] = r3(z[k] + u[k]);
+      return m;
+    }
     function pad2(n) { return String(n).padStart(2, '0'); }
     const DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
     function nowParts() {
       const d = new Date();
-      return { day: DAYS[d.getDay()], date: `${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}/${d.getFullYear()}`, time: `${pad2(d.getHours())}:${pad2(d.getMinutes())}` };
+      return { day: DAYS[d.getDay()], date: `${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}/${d.getFullYear()}`, time: `${pad2(d.getHours() % 12 || 12)}:${pad2(d.getMinutes())} ${d.getHours() < 12 ? 'ص' : 'م'}` };
     }
     const byName = (a, b) => (a._n < b._n ? -1 : a._n > b._n ? 1 : 0);
 
@@ -569,7 +578,7 @@
       const mk = p => {
         const has = S.totals.has(p.id), q = has ? S.totals.get(p.id) : 0, m = money(p);
         return {
-          name: p.name, barcode: p.barcode || '', unit: p.unit, tax: p.tax == null ? null : p.tax,
+          name: p.name, barcode: p.barcode || '', unit: p.unit, tax: p.tax == null ? 0 : p.tax,
           counted: has, qty: q, system: p.system == null ? null : p.system,
           diff: p.system == null ? null : r3(q - p.system),
           price: r6(m.base), priceGross: r6(m.gross),
@@ -586,18 +595,18 @@
       else items = all.filter(x => x.it.counted).sort((a, b) => byName(a.p, b.p));
       items = items.map(x => x.it);
       const groups = type === 'tax'
-        ? [...TAX_RATES, null].map(rate => ({ tax: rate, items: items.filter(i => i.tax === rate) })).filter(g => g.items.length)
+        ? TAX_RATES.map(rate => ({ tax: rate, items: items.filter(i => i.tax === rate) })).filter(g => g.items.length)
         : null;
-      let title = REPORT_TITLES[type], taxCats = tr.cats, taxTotal = tr.total, sel = null, rate = 'all';
+      let title = REPORT_TITLES[type], taxCats = reportCats(tr), taxTotal = tr.total, sel = null, rate = 'all';
       if (type === 'tax' && opts.rate !== undefined && opts.rate !== 'all') {
-        rate = opts.rate === 'none' || opts.rate === null ? null : Number(opts.rate);
+        rate = Number(opts.rate);
         items = items.filter(i => i.tax === rate);
         groups.splice(0, groups.length, ...groups.filter(g => g.tax === rate));
-        taxCats = tr.cats.filter(c => c.tax === rate);
+        taxCats = taxCats.filter(c => c.tax === rate);
         const sm = k => r3(taxCats.reduce((a, c) => a + (c[k] || 0), 0));
         taxTotal = { items: sm('items'), products: sm('products'), base: sm('base'), taxAmount: sm('taxAmount'), gross: sm('gross') };
         sel = { items: items.length, base: taxTotal.base, taxAmount: taxTotal.taxAmount, gross: taxTotal.gross };
-        title = rate === null ? 'تقرير الأصناف ذات الضريبة غير المحددة' : 'تقرير فئة الضريبة ' + rate + ' بالمئة';
+        title = 'تقرير فئة الضريبة ' + rate + ' بالمئة';
       }
       const dp = nowParts();
       return {
@@ -610,9 +619,8 @@
     function exportTaxCsv() {
       const rep = taxReport();
       const rows = [['فئة الضريبة', 'عدد الأصناف', 'أصناف معدودة', 'الكمية المعدودة', 'القيمة قبل الضريبة', 'مبلغ الضريبة', 'القيمة بعد الضريبة']];
-      for (const c of rep.cats) {
-        if (c.tax === null && c.products === 0) continue;
-        rows.push([c.tax === null ? 'غير محدد (محسوب 0%)' : c.tax + '%', c.products, c.items, c.qty, c.base, c.taxAmount, c.gross]);
+      for (const c of reportCats(rep)) {
+        rows.push([c.tax + '%', c.products, c.items, c.qty, c.base, c.taxAmount, c.gross]);
       }
       const t = rep.total;
       rows.push(['المجموع', t.products, t.items, t.qty, t.base, t.taxAmount, t.gross]);
@@ -734,7 +742,31 @@
       S.meta = meta;
     }
 
+    /* ---------- النسخة الاحتياطية الكاملة (الأصناف + العدّ + الإعدادات) ---------- */
+    function snapshot() {
+      return JSON.stringify({
+        app: 'jard26', v: 1, at: new Date().toISOString(),
+        products: [...S.products.values()].map(plain),
+        counts: S.counts,
+        meta: S.meta,
+      });
+    }
+    async function restoreSnapshot(text) {
+      let o;
+      try { o = JSON.parse(String(text).replace(/^\uFEFF/, '')); } catch (e) { throw new Error('الملف ليس نسخة احتياطية صالحة'); }
+      if (!o || o.app !== 'jard26' || !Array.isArray(o.products) || !Array.isArray(o.counts)) throw new Error('الملف ليس نسخة احتياطية من هذا التطبيق');
+      await write(['products', 'counts', 'meta'], t => {
+        ['products', 'counts', 'meta'].forEach(n => t.objectStore(n).clear());
+        o.products.forEach(p => t.objectStore('products').put(p));
+        o.counts.forEach(c => t.objectStore('counts').put(c));
+        Object.entries(o.meta || {}).forEach(([k, v]) => t.objectStore('meta').put({ key: k, value: v }));
+      });
+      await init(dbNameUsed);
+      return { products: o.products.length, counts: o.counts.length };
+    }
+
     return {
+      snapshot, restoreSnapshot, onChange: f => { changeCb = f; },
       init, getMeta, setMeta, importProducts, addProduct, lookup, lookupAll, addCount, undoCount, recent,
       getProduct: id => { const x = S.products.get(id); return x ? view(x) : null; },
       updateProduct, topCounted, ownCount, setOwnCount, bulkSetTax, countMatching, taxReport, exportTaxCsv, exportTaxDefsCsv, importTaxDefs, reportPack, TAX_RATES,

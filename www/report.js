@@ -11,7 +11,7 @@
   const f2 = n => Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const f3 = n => Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 3 });
   const fq = n => (Math.round(Number(n) * 1000) / 1000).toLocaleString('en-US', { maximumFractionDigits: 3 });
-  const taxTxt = t => (t === null || t === undefined ? 'غير محدد' : t + '%');
+  const taxTxt = t => (t === null || t === undefined ? '0%' : t + '%');
 
   /* ---------- تعريف الأعمدة والمؤشرات (مشترك بين الصيغتين) ---------- */
   function columnsFor(pack) {
@@ -70,7 +70,6 @@
       ];
     }
     const k = [
-      ['الأصناف المعدودة', fq(s.items)],
       ['القيمة قبل الضريبة', f2(s.value)],
       ['مبلغ الضريبة', f2(s.tax)],
       ['القيمة بعد الضريبة', f2(s.valueG)],
@@ -212,8 +211,8 @@
       r++;
       tableHeader(sum, r, ['الفئة', 'أصناف معدودة', 'كل الأصناف', 'القيمة قبل الضريبة', 'مبلغ الضريبة', 'القيمة بعد الضريبة'], 2);
       const first = r + 1; r++;
-      pack.taxCats.filter(c => c.tax !== null || c.products > 0).forEach((c, n) => {
-        const vals = [c.tax === null ? 'غير محدد (تُحتسب 0%)' : c.tax + '%', c.items, c.products, c.base, c.taxAmount, c.gross];
+      pack.taxCats.forEach((c, n) => {
+        const vals = [c.tax + '%', c.items, c.products, c.base, c.taxAmount, c.gross];
         vals.forEach((v, i) => {
           const cell = sum.getCell(r, 2 + i);
           cell.value = v; cell.border = border; cell.font = font({ size: 11 });
@@ -246,7 +245,7 @@
       pack.groups.forEach(g => {
         ws.mergeCells(row, 2, row, cols.length + 1);
         const t = ws.getCell(row, 2);
-        t.value = `${g.tax === null ? 'ضريبة غير محددة (تُحتسب 0%)' : 'فئة الضريبة ' + g.tax + '%'}   —   ${g.items.length} صنف`;
+        t.value = `${'فئة الضريبة ' + g.tax + '%'}   —   ${g.items.length} صنف`;
         t.font = font({ size: 12.5, bold: true, color: { argb: 'FF000000' } }); t.fill = fill(LIGHT);
         t.alignment = { horizontal: 'right', vertical: 'middle', readingOrder: 'rtl' };
         ws.getRow(row).height = 26; row++;
@@ -272,10 +271,10 @@
     if (!jsPDF) throw new Error('تعذّر تحميل مكتبة PDF');
     assets = assets || {};
     if (!assets.fonts) throw new Error('الخط العربي غير متوفر');
-    const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'landscape', compress: true });
+    const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true });
     doc.addFileToVFS('NotoNaskh-Regular.ttf', assets.fonts.regular); doc.addFont('NotoNaskh-Regular.ttf', 'Naskh', 'normal');
     doc.addFileToVFS('NotoNaskh-Bold.ttf', assets.fonts.bold); doc.addFont('NotoNaskh-Bold.ttf', 'Naskh', 'bold');
-    const W = 297, H = 210, M = 10, FOOT = 10;
+    const W = 210, H = 297, M = 10, FOOT = 10;
     
     const tick = () => new Promise(r => setTimeout(r, 0));
 
@@ -356,7 +355,7 @@
         cols.forEach(c => {
           const v = c.text(row, n);
           if (v !== null && v !== undefined && v !== '') {
-            const o2 = { size: 8.5, bold: !!row._bold, color: c.color ? c.color(row) : INK };
+            const o2 = { size: 7.8, bold: !!row._bold, color: c.color ? c.color(row) : INK };
             const s = c.name ? fit(v, c.w - 3, o2) : String(v);
             if (c.align === 'right') text(s, xr - 1.8, y + 4.5, { ...o2, align: 'right' });
             else text(s, xr - c.w / 2, y + 4.5, { ...o2, align: 'center' });
@@ -381,7 +380,10 @@
     }
 
     function itemCols() {
-      const base = columnsFor(pack);
+      let base = columnsFor(pack);
+      const rawFixed = base.reduce((a, c) => a + c.mm, 0);
+      const k = Math.min(1, 118 / rawFixed);   // ورقة طولية: نضغط الأعمدة الثابتة
+      base = base.map(c => ({ ...c, mm: Math.round(c.mm * k * 10) / 10 }));
       const fixed = base.reduce((a, c) => a + c.mm, 0);
       const nameW = W - 2 * M - fixed;
       return base.map(c => {
@@ -412,15 +414,15 @@
     if (pack.type === 'full' || pack.type === 'tax') {
       sectionTitle('ملخص فئات الضريبة');
       const tc = [
-        { title: 'الفئة', w: 62, align: 'right', text: r => r.label },
-        { title: 'أصناف معدودة', w: 38, text: r => r.items },
-        { title: 'كل الأصناف', w: 38, text: r => r.products },
-        { title: 'القيمة قبل الضريبة', w: 46, text: r => f2(r.base) },
-        { title: 'مبلغ الضريبة', w: 46, text: r => f2(r.taxAmount) },
-        { title: 'القيمة بعد الضريبة', w: 47, text: r => f2(r.gross) },
+        { title: 'الفئة', w: 24, align: 'right', text: r => r.label },
+        { title: 'أصناف معدودة', w: 26, text: r => r.items },
+        { title: 'كل الأصناف', w: 26, text: r => r.products },
+        { title: 'القيمة قبل الضريبة', w: 38, text: r => f2(r.base) },
+        { title: 'مبلغ الضريبة', w: 38, text: r => f2(r.taxAmount) },
+        { title: 'القيمة بعد الضريبة', w: 38, text: r => f2(r.gross) },
       ];
-      const rows = pack.taxCats.filter(c => c.tax !== null || c.products > 0)
-        .map(c => ({ ...c, label: c.tax === null ? 'غير محدد (تُحتسب 0%)' : c.tax + '%' }));
+      const rows = pack.taxCats
+        .map(c => ({ ...c, label: c.tax + '%' }));
       const t = pack.taxTotal;
       await table(tc, rows, { totals: (c, k) => [ 'المجموع', t.items, t.products, f2(t.base), f2(t.taxAmount), f2(t.gross) ][k] });
       text(priceNote(pack), W - M, y - 2, { size: 9, color: MUTED, align: 'right' });
@@ -434,7 +436,7 @@
     const hasSums = columnsFor(pack).some(c => c.sum);
     if (pack.type === 'tax') {
       for (const g of pack.groups) {
-        sectionTitle(`${g.tax === null ? 'ضريبة غير محددة (تُحتسب 0%)' : 'فئة الضريبة ' + g.tax + '%'}  —  ${g.items.length} صنف`, RED);
+        sectionTitle(`${'فئة الضريبة ' + g.tax + '%'}  —  ${g.items.length} صنف`, RED);
         await table(cols, g.items, { totals: hasSums ? totalsFor(cols, g.items, 'مجموع الفئة') : null });
       }
       if (!pack.groups.length) text('لا توجد أصناف معدودة', W - M, y + 5, { size: 11, color: MUTED, align: 'right' });

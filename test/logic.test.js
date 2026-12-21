@@ -412,5 +412,21 @@ async function t(name, fn) {
     await assert.rejects(() => B.importTaxDefs('a;b\n1;2'), /ليس ملف تعريف/);
   });
 
+
+  await t('نسخة احتياطية كاملة: تصدير ثم استعادة على جهاز فارغ', async () => {
+    const A = Inv.createStore(); await A.init('bk-a');
+    await A.setMeta('deviceName', 'أحمد');
+    await A.importProducts([['الباركود', 'الصنف', 'الوحدة', 'الكمية'], ['7001', 'شاي', 'حبة', '5']]);
+    const p = A.lookup('7001')[0]; await A.addCount(p.id, 3, 'أحمد'); await A.updateProduct(p.id, { tax: 4 });
+    const B = Inv.createStore(); await B.init('bk-b');
+    const r = await B.restoreSnapshot(A.snapshot());
+    assert.equal(r.products, 1);
+    assert.equal(B.lookup('7001')[0].tax, 4);
+    assert.equal(B.ownCount(B.lookup('7001')[0].id), 3);
+    assert.equal(B.getMeta('deviceName'), 'أحمد');
+    await assert.rejects(() => B.restoreSnapshot('{"x":1}'), /نسخة احتياطية/);
+    let n = 0; B.onChange(() => n++); await B.setMeta('k', 1); assert.equal(n, 1);
+  });
+
   console.log(`\n${passed} اختبار نجح${process.exitCode ? ' — وفي اختبارات فشلت' : ''}`);
 })();

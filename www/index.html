@@ -219,7 +219,7 @@
           <option value="counted">معدودة (الأعلى قيمة أولاً)</option>
         </select>
         <select id="fTax">
-          <option value="all">كل فئات الضريبة</option><option value="0">0%</option><option value="1">1%</option><option value="2">2%</option><option value="4">4%</option><option value="5">5%</option><option value="10">10%</option><option value="16">16%</option><option value="none">غير محدد</option>
+          <option value="all">كل فئات الضريبة</option><option value="0">0%</option><option value="1">1%</option><option value="2">2%</option><option value="4">4%</option><option value="5">5%</option><option value="10">10%</option><option value="16">16%</option>
         </select>
         <input id="fQ" placeholder="بحث بالاسم أو الباركود">
       </div>
@@ -324,6 +324,15 @@
         <button type="button" data-v="1">تشغيل</button>
         <button type="button" data-v="0">إيقاف</button>
       </div>
+    </div>
+
+    <div class="card stack">
+      <h3 class="h-ic"><svg class="ic"><use href="#i-download"/></svg>النسخة الاحتياطية</h3>
+      <div class="note">يحفظ التطبيق نسخة كاملة (الأصناف والعدّ والتعديلات) تلقائياً في مجلد المستندات باسم «AnwarTeeba»، ويحفظ فيه كل تقرير تصدّره. تبقى هذه الملفات حتى لو حُذف التطبيق.</div>
+      <div class="note" id="bkStatus"></div>
+      <button type="button" class="btn block" id="bkNow">حفظ نسخة الآن ومشاركتها</button>
+      <label class="btn ghost block" for="bkFile">استعادة من نسخة احتياطية</label>
+      <input type="file" id="bkFile" accept=".json,application/json" hidden>
     </div>
 
     <div class="card stack">

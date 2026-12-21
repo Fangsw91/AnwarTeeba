@@ -116,6 +116,7 @@ async function boot() {
   showTab('count'); updateBar(); renderFav();
   await new Promise(r => setTimeout(r, Math.max(0, 4000 - (Date.now() - t0))));
   $('loading').classList.add('out');
+  offerRestore().catch(() => {});
   setTimeout(() => { $('loading').hidden = true; if (ldAnim) ldAnim.stop(); }, 450);
 }
 
@@ -181,7 +182,7 @@ function showTab(tab) {
   if (tab === 'count') { refreshHeader(); loadRecent(); }
   if (tab === 'report') { renderStats(); loadRecent(); }
   if (tab === 'products') { $('cePanel').hidden = true; loadCe(); loadReport(false); $('pCount').textContent = nf.format(store.productCount); updateBulk(); }
-  if (tab === 'settings') { markAutoScan(); $('pCount').textContent = nf.format(store.productCount); $('setName').value = store.getMeta('deviceName', ''); $('setStocktake').value = stocktakeName(); $('setCompany').value = store.getMeta('companyName', 'أنوار طيبة للتموين'); markFont(); markSound(); markTheme(); }
+  if (tab === 'settings') { markAutoScan(); $('pCount').textContent = nf.format(store.productCount); $('setName').value = store.getMeta('deviceName', ''); $('setStocktake').value = stocktakeName(); $('setCompany').value = store.getMeta('companyName', 'أنوار طيبة للتموين'); markFont(); markSound(); markTheme(); bkStatus(); }
 }
 $('nav').addEventListener('click', async ev => {
   const b = ev.target.closest('button'); if (!b) return;
@@ -449,7 +450,7 @@ async function addCurrent() {
 }
 
 /* ---------- آخر ما سجّلته ---------- */
-const hhmm = ts => new Date(ts).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+const hhmm = ts => new Date(ts).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }).replace('AM', 'ص').replace('PM', 'م');
 const recentRow = r => `<li><div class="grow">${esc(r.name)}<small>${hhmm(r.ts)}</small></div>
        <div class="q">${nf.format(r.qty)} ${esc(r.unit)}</div>
        <button class="x" data-id="${r.id}" data-name="${esc(r.name)}" data-q="${nf.format(r.qty)} ${esc(r.unit)}" aria-label="إلغاء"><svg class="ic"><use href="#i-x"/></svg></button></li>`;
@@ -684,6 +685,49 @@ $('mergeBtn').addEventListener('click', async () => {
   renderStats(); loadReport(false); refreshHeader();
 });
 
+
+/* ---------- النسخة الاحتياطية الدائمة ---------- */
+const NF = () => window.NativeFiles && NativeFiles.isNative();
+let bkTimer = null, bkLast = '';
+function bkStatus(msg) { const e = $('bkStatus'); if (e) e.textContent = msg || (bkLast ? 'آخر نسخة تلقائية: ' + bkLast : (NF() ? 'لم تُحفظ نسخة بعد.' : 'الحفظ التلقائي يعمل في تطبيق أندرويد فقط.')); }
+async function writeBackupNow() {
+  if (!NF()) return false;
+  const ok = await NativeFiles.writeBackup(store.snapshot());
+  if (ok) {
+    const d = new Date(), h = d.getHours();
+    bkLast = `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()} ${h % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')} ${h < 12 ? 'ص' : 'م'}`;
+    bkStatus();
+  } else bkStatus('تعذّر الحفظ في المستندات. اسمح للتطبيق بالتخزين أو استخدم زر الحفظ والمشاركة.');
+  return ok;
+}
+store.onChange(() => { if (!NF()) return; clearTimeout(bkTimer); bkTimer = setTimeout(writeBackupNow, 4000); });
+$('bkNow').addEventListener('click', async () => {
+  try {
+    const name = 'jard-backup.json', text = store.snapshot();
+    if (NF()) { await writeBackupNow(); await NativeFiles.save(name, text); }
+    else downloadBlob(name, text);
+  } catch (e) { if (!/cancel/i.test(String(e && e.message))) toast('تعذّر الحفظ: ' + (e.message || e), 'err'); }
+});
+async function doRestore(text, from) {
+  if (store.productCount > 0 && !(await askConfirm('ستُستبدل بيانات هذا الجهاز (الأصناف والعدّ والإعدادات) بمحتوى النسخة. متابعة؟', 'استعادة'))) return;
+  try {
+    const r = await store.restoreSnapshot(text);
+    toast(`تمت الاستعادة: ${nf.format(r.products)} صنف و${nf.format(r.counts)} عملية عدّ`, 'ok');
+    refreshHeader(); renderStats(); updateBar(); renderFav(); loadReport(false);
+  } catch (e) { toast(e.message, 'err'); }
+}
+$('bkFile').addEventListener('change', async () => {
+  const f = $('bkFile').files[0]; $('bkFile').value = '';
+  if (f) await doRestore(await f.text(), 'file');
+});
+// عند أول تشغيل بعد إعادة التثبيت: إن وُجدت نسخة قابلة للقراءة اعرض استعادتها
+async function offerRestore() {
+  if (!NF() || store.productCount > 0 || store.getMeta('restoreAsked', false)) return;
+  const text = await NativeFiles.readBackup();
+  if (!text) return;
+  await store.setMeta('restoreAsked', true);
+  if (await askConfirm('وُجدت نسخة احتياطية سابقة على هذا الجهاز. هل تريد استعادتها؟', 'استعادة')) await doRestore(text, 'auto');
+}
 
 /* ---------- إضافة صنف يدوي ---------- */
 $('mnChips').innerHTML = TAX_CHIPS.map(([v, t]) => `<button type="button" data-v="${v}">${t}</button>`).join('');
