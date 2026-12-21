@@ -525,3 +525,5 @@ body.mn-open { overflow: hidden; }
 }
 :root[data-theme="dark"] .scan-fab { background: linear-gradient(145deg, #6a5de0, #4a3fb5); }
 @media (prefers-reduced-motion: reduce) { .scan-fab { animation: none; } }
+
+.scan-fab.dragging { animation: none; transform: scale(1.12); opacity: .92; transition: none; }

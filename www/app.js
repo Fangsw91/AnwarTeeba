@@ -963,6 +963,46 @@ $('autoScanSeg').addEventListener('click', async ev => {
 });
 
 /* ---------- الزر العائم للكاميرا: يظهر في تبويب الجرد فقط، وبدون تغطية البطاقات والنوافذ ---------- */
+
+/* زر الكاميرا العائم: يُسحب لأي مكان ويثبت فيه */
+{
+  const fab = $('scanBtn'), KEY = 'fabPos';
+  const clampPos = (x, y) => {
+    const w = fab.offsetWidth || 58, h = fab.offsetHeight || 58;
+    return [Math.min(Math.max(8, x), innerWidth - w - 8), Math.min(Math.max(8, y), innerHeight - h - 8)];
+  };
+  const place = (x, y) => { [x, y] = clampPos(x, y); fab.style.left = x + 'px'; fab.style.top = y + 'px'; fab.style.bottom = 'auto'; return [x, y]; };
+  const restore = () => {
+    try {
+      const o = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (o && typeof o.fx === 'number') place(o.fx * innerWidth, o.fy * innerHeight);
+    } catch (e) {}
+  };
+  const save = (x, y) => { try { localStorage.setItem(KEY, JSON.stringify({ fx: x / innerWidth, fy: y / innerHeight })); } catch (e) {} };
+  fab.style.touchAction = 'none';
+  let drag = null, moved = false;
+  fab.addEventListener('pointerdown', e => {
+    const r = fab.getBoundingClientRect();
+    drag = { dx: e.clientX - r.left, dy: e.clientY - r.top, sx: e.clientX, sy: e.clientY }; moved = false;
+    try { fab.setPointerCapture(e.pointerId); } catch (_) {}
+  });
+  fab.addEventListener('pointermove', e => {
+    if (!drag) return;
+    if (!moved && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 8) return;
+    moved = true; fab.classList.add('dragging');
+    place(e.clientX - drag.dx, e.clientY - drag.dy);
+  });
+  const end = () => {
+    if (!drag) return;
+    drag = null; fab.classList.remove('dragging');
+    if (moved) { const r = fab.getBoundingClientRect(); save(r.left, r.top); setTimeout(() => { moved = false; }, 0); }
+  };
+  fab.addEventListener('pointerup', end); fab.addEventListener('pointercancel', end);
+  // يمنع فتح الكاميرا عند انتهاء السحب
+  fab.addEventListener('click', e => { if (moved) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+  addEventListener('resize', restore);
+  restore();
+}
 function syncFab() {
   const open = id => { const e = $(id); return e && !e.hidden; };
   $('scanBtn').hidden = !(open('tab-count') && !open('product') && !open('scanner') && !open('manual') && !open('confirm') && !open('lock') && !open('loading'));
