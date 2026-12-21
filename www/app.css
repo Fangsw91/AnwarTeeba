@@ -527,3 +527,6 @@ body.mn-open { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { .scan-fab { animation: none; } }
 
 .scan-fab.dragging { animation: none; transform: scale(1.12); opacity: .92; transition: none; }
+
+.imp-big { text-align: center; padding: .6rem 0; }
+.imp-big b { display: block; font-size: 3rem; font-weight: 800; color: var(--brand); line-height: 1.2; }

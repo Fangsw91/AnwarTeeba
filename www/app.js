@@ -603,7 +603,7 @@ function renderStats() {
   $('bar').style.width = pct + '%';
   $('items').textContent = nf.format(s.items);
   $('products').textContent = nf.format(s.products);
-  $('entries').textContent = nf.format(s.entries);
+  $('entries').textContent = mf.format(s.valueG);
   $('diffs').textContent = nf.format(s.diffs);
   $('short').textContent = mf.format(s.short); $('shortG').textContent = mf.format(s.shortG);
   $('surplus').textContent = mf.format(s.surplus); $('surplusG').textContent = mf.format(s.surplusG);
@@ -802,10 +802,8 @@ $('tdImport').addEventListener('click', async () => {
 
 /* ---------- الأصناف ---------- */
 function showImport(r) {
-  let t = `تم: ${nf.format(r.inserted)} صنف جديد، ${nf.format(r.updated)} محدّث، ${nf.format(r.skipped)} متجاهَل.`;
-  if (r.duplicates) t += `\n${nf.format(r.duplicates)} صنف باركوده مكرر بالملف (أُضيفت بدون باركود ويمكن البحث عنها بالاسم).`;
-  if (r.errors.length) t += '\n' + r.errors.join('\n');
-  $('importRes').textContent = t;
+  if (r.errors && r.errors.length) toast(r.errors[0], 'err');
+  $('importRes').hidden = false;
   $('pCount').textContent = nf.format(store.productCount);
   refreshHeader();
 }
@@ -849,19 +847,15 @@ $('importBtn').addEventListener('click', async () => {
   const f = $('file').files[0];
   if (!f) { toast('لم يُختر أي ملف', 'err'); return; }
   $('importBtn').disabled = true;
-  $('importRes').textContent = 'جاري قراءة الملف…';
+  $('importRes').hidden = true;
   try {
     const rows = await readTable(f);
-    $('importRes').textContent = 'جاري الاستيراد (' + nf.format(rows.length) + ' سطر)…';
+    $('importRes').hidden = true;
     await new Promise(r => setTimeout(r, 30));
     showImport(await store.importProducts(rows));
     $('file').value = ''; $('fileName').textContent = 'لم يُختر أي ملف';
-  } catch (e) { $('importRes').textContent = ''; toast(e.message || 'تعذّر قراءة الملف', 'err'); }
+  } catch (e) { $('importRes').hidden = true; toast(e.message || 'تعذّر قراءة الملف', 'err'); }
   finally { $('importBtn').disabled = false; }
-});
-$('sampleBtn').addEventListener('click', async () => {
-  try { showImport(await store.importProducts(Inv.sampleRows)); toast('تمت إضافة الأصناف التجريبية', 'ok'); }
-  catch (e) { toast(e.message, 'err'); }
 });
 
 /* ---------- ضريبة جماعية ---------- */
@@ -1118,6 +1112,8 @@ $('setSave').addEventListener('click', async () => {
   } catch (e) { toast(e.message, 'err'); }
 });
 $('resetBtn').addEventListener('click', async () => {
+  if (!(await askPassword('أدخل كلمة السر لبدء جرد جديد'))) return;
+  if (!(await askPassword('أكّد كلمة السر مرة ثانية'))) return;
   if (!(await askConfirm('سيتم مسح كل الكميات المعدودة على هذا الجهاز (الأصناف تبقى). هل صدّرت نسخة؟', 'متابعة'))) return;
   if (!(await askConfirm('هل أنت متأكد؟ لا يمكن التراجع عن هذا الإجراء.', 'نعم، امسح'))) return;
   try { await store.resetCounts(); toast('بدأ جرد جديد', 'ok'); showTab('count'); }
@@ -1125,6 +1121,7 @@ $('resetBtn').addEventListener('click', async () => {
 });
 $('wipeBtn').addEventListener('click', async () => {
   if (!(await askPassword('أدخل كلمة السر لمسح كل شيء'))) return;
+  if (!(await askPassword('أكّد كلمة السر مرة ثانية'))) return;
   if (!(await askConfirm('سيتم مسح كل الأصناف وكل العدّ من هذا الجهاز. متابعة؟', 'متابعة'))) return;
   if (!(await askConfirm('هل أنت متأكد؟ لا يمكن التراجع عن هذا الإجراء.', 'نعم، امسح'))) return;
   try { await store.wipeAll(); toast('تم المسح', 'ok'); showTab('count'); }

@@ -149,7 +149,7 @@
     </div>
 
     <div class="kpis">
-      <div class="kpi"><span>عمليات العدّ</span><b id="entries">0</b></div>
+      <div class="kpi"><span>قيمة ما عدّه الجهاز</span><b id="entries">0.00</b></div>
       <div class="kpi" data-book><span>أصناف فيها فرق</span><b id="diffs">0</b></div>
       <div class="kpi" data-book><span>النقص قبل الضريبة</span><b class="neg" id="short">0.00</b></div>
       <div class="kpi" data-book><span>النقص بعد الضريبة</span><b class="neg" id="shortG">0.00</b></div>
@@ -299,9 +299,7 @@
 <label class="filebtn"><input type="file" id="file" accept=".xls,.xlsx,.csv,.txt,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"><span class="btn ghost">اختيار ملف</span></label>
       <div class="note" id="fileName">لم يُختر أي ملف</div>
       <button class="btn block" id="importBtn"><svg class="ic"><use href="#i-upload"/></svg>استيراد</button>
-      <div id="importRes" class="note pre"></div>
-      <div class="note">عدد الأصناف الحالي: <b id="pCount">0</b></div>
-      <button class="btn ghost block" id="sampleBtn"><svg class="ic"><use href="#i-plus"/></svg>إضافة أصناف تجريبية</button>
+      <div id="importRes" class="imp-big" hidden><div class="muted">الأصناف المتوفرة في المستودع</div><b id="pCount">0</b></div>
     </div>
   
     <div class="card stack">
