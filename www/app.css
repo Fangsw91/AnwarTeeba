@@ -530,3 +530,4 @@ body.mn-open { overflow: hidden; }
 
 .imp-big { text-align: center; padding: .6rem 0; }
 .imp-big b { display: block; font-size: 3rem; font-weight: 800; color: var(--brand); line-height: 1.2; }
+.kpis .kpi:only-child { grid-column: 1 / -1; }

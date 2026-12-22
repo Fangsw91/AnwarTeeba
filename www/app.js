@@ -423,8 +423,8 @@ async function addCurrent() {
     const cp = current;
     // كمية غير معقولة
     const sys = cp.system;
-    if (qty >= 1000 || (sys !== null && sys >= 0 && qty > sys * 3 + 20)) {
-      const why = qty >= 1000 ? 'تبدو كبيرة جداً' : `أكبر بكثير من الكمية الدفترية (${nf.format(sys)})`;
+    if (qty >= 1000) {
+      const why = 'تبدو كبيرة جداً';
       if (!(await askConfirm(`الكمية ${nf.format(qty)} ${cp.unit} ${why}.\nهل هي صحيحة؟`, 'نعم، صحيحة'))) { adding = false; $('addBtn').disabled = false; $('qty').focus(); $('qty').select(); return; }
     }
     // صنف معدود سابقاً
@@ -622,7 +622,7 @@ function loadReport(append) {
       : d === null ? `<b>${mf.format(x.amount)}</b>`
       : d === 0 ? 'مطابق'
       : `<b class="${d < 0 ? 'neg' : 'pos'}">${d > 0 ? '+' : ''}${nf.format(d)}</b>`;
-    const line = (x.system === null ? '' : `دفتري ${nf.format(x.system)} · `) + `معدود ${x.uncounted ? '—' : nf.format(x.counted)}`;
+    const line = `معدود ${x.uncounted ? '—' : nf.format(x.counted)}`;
     const val = !x.uncounted ? `<span>${mf.format(x.amount)} قبل الضريبة</span><span>${mf.format(x.amountG)} بعد الضريبة</span>` : '';
     return `<div class="rrow ${x.uncounted ? 'unc' : ''}">
       <div class="grow">${esc(x.name)}<small>${esc(x.barcode || 'بدون باركود')} · ${esc(x.unit)} · ${x.tax === null ? 'ضريبة غير محددة' : 'ضريبة ' + x.tax + '%'}</small></div>
