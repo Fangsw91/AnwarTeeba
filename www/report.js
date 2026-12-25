@@ -15,7 +15,7 @@
 
   /* ---------- تعريف الأعمدة والمؤشرات (مشترك بين الصيغتين) ---------- */
   function columnsFor(pack) {
-    const t = pack.type, book = pack.hasBook;
+    const t = pack.type, book = false;
     const c = {
       idx: { title: '#', mm: 9, xl: 6, kind: 'idx' },
       name: { title: 'اسم الصنف', mm: 0, xl: 46, kind: 'text', get: i => i.name },
@@ -74,7 +74,6 @@
       ['مبلغ الضريبة', f2(s.tax)],
       ['القيمة بعد الضريبة', f2(s.valueG)],
     ];
-    if (pack.hasBook) k.push(['أصناف فيها فرق', fq(s.diffs)]);
     return k;
   }
 
