@@ -83,7 +83,7 @@
     return out;
   };
   const metaLine = pack => `${pack.day}  ${pack.date}      الوقت: ${pack.time}`;
-  const priceNote = pack => pack.type === 'income' ? 'الأسعار والإجماليات قبل الضريبة' : (pack.includesTax ? 'أسعار الشراء في الملف شاملة الضريبة' : 'أسعار الشراء في الملف غير شاملة الضريبة');
+  const priceNote = pack => pack.type === 'income' ? 'الأسعار والإجماليات قبل الضريبة' : '';
 
   const toBytes = b => (b instanceof Uint8Array ? b : new Uint8Array(b));
 
