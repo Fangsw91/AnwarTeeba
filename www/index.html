@@ -136,6 +136,25 @@
 
   </section>
 
+  <!-- ===== الإرجاع ===== -->
+  <section id="tab-return" class="grid" hidden>
+    <div class="card stack">
+      <h3 class="h-ic"><svg class="ic"><use href="#i-refresh"/></svg>إرجاع صنف مجرود</h3>
+      <div class="note">ابحث في الأصناف التي جردتها فقط، ثم حدّد الكمية المرجعة لتُنقص من المعدود وتُخصم قيمتها من إجمالي الجرد.</div>
+      <input id="rq" placeholder="اسم الصنف أو الباركود" enterkeyhint="search" autocomplete="off" autocapitalize="off" autocorrect="off">
+      <section id="rResults" class="results"></section>
+    </div>
+    <div class="card stack" id="rPanel" hidden>
+      <h3 id="rName"></h3>
+      <div class="rinfo"><span>السعر (للوحدة)</span><b id="rPrice"></b></div>
+      <div class="rinfo"><span>المعدود</span><b id="rHave"></b></div>
+      <label class="muted" for="rQty">الكمية المرجعة</label>
+      <input id="rQty" type="number" inputmode="decimal" min="0" step="any" value="1">
+      <div class="rinfo rtot"><span>سيُخصم من الإجمالي</span><b id="rVal">0.00</b></div>
+      <button type="button" class="btn block" id="rGo">تأكيد الإرجاع</button>
+    </div>
+  </section>
+
   <!-- ===== النتائج ===== -->
   <section id="tab-report" class="grid" hidden>
     <details class="acc" open>
@@ -363,6 +382,7 @@
   <nav class="nav" id="nav">
   <span class="nav-ind" id="navInd"></span>
   <button data-tab="count" class="on"><i><svg class="ic"><use href="#i-scan"/></svg></i>الجرد</button>
+  <button data-tab="return"><i><svg class="ic"><use href="#i-refresh"/></svg></i>الإرجاع</button>
   <button data-tab="report"><i><svg class="ic"><use href="#i-chart"/></svg></i>النتائج</button>
   <button data-tab="products"><i><svg class="ic"><use href="#i-box"/></svg></i>الأصناف</button>
   <button data-tab="reports"><i><svg class="ic"><use href="#i-file"/></svg></i>التقارير</button>

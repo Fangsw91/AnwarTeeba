@@ -160,7 +160,7 @@ function askPassword(msg) {
 }
 
 /* ---------- التبويبات ---------- */
-const TAB_ORDER = ['count', 'report', 'products', 'reports', 'settings'];
+const TAB_ORDER = ['count', 'return', 'report', 'products', 'reports', 'settings'];
 let curTab = 'count';
 function moveNavInd(instant) {
   const ind = $('navInd'), b = document.querySelector('#nav button.on'); if (!ind || !b) return;
@@ -176,10 +176,11 @@ function showTab(tab) {
   curTab = tab;
   document.querySelector('.bar').classList.toggle('mini', tab !== 'count');
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
-  ['count', 'report', 'products', 'reports', 'settings'].forEach(t => { $('tab-' + t).hidden = t !== tab; });
+  ['count', 'return', 'report', 'products', 'reports', 'settings'].forEach(t => { $('tab-' + t).hidden = t !== tab; });
   moveNavInd(false);
   if (tab !== 'count') { stopScanner(); releaseWarm(); }
   if (tab === 'count') { refreshHeader(); loadRecent(); }
+  if (tab === 'return') { $('rPanel').hidden = true; $('rq').value = ''; renderReturnList(); }
   if (tab === 'report') { renderStats(); loadRecent(); }
   if (tab === 'products') { $('cePanel').hidden = true; loadCe(); loadReport(false); $('pCount').textContent = nf.format(store.productCount); updateBulk(); }
   if (tab === 'settings') { markAutoScan(); $('pCount').textContent = nf.format(store.productCount); $('setName').value = store.getMeta('deviceName', ''); $('setStocktake').value = stocktakeName(); $('setCompany').value = store.getMeta('companyName', 'أنوار طيبة للتموين'); markFont(); markSound(); markTheme(); bkStatus(); }
@@ -451,9 +452,10 @@ async function addCurrent() {
 
 /* ---------- آخر ما سجّلته ---------- */
 const hhmm = ts => new Date(ts).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }).replace('AM', 'ص').replace('PM', 'م');
+const qTxt = r => (r.ret ? 'إرجاع ' + nf.format(-r.qty) : nf.format(r.qty)) + ' ' + r.unit;
 const recentRow = r => `<li><div class="grow">${esc(r.name)}<small>${hhmm(r.ts)}</small></div>
-       <div class="q">${nf.format(r.qty)} ${esc(r.unit)}</div>
-       <button class="x" data-id="${r.id}" data-name="${esc(r.name)}" data-q="${nf.format(r.qty)} ${esc(r.unit)}" aria-label="إلغاء"><svg class="ic"><use href="#i-x"/></svg></button></li>`;
+       <div class="q"${r.ret ? ' style="color:var(--accent)"' : ''}>${esc(qTxt(r))}</div>
+       <button class="x" data-id="${r.id}" data-name="${esc(r.name)}" data-q="${esc(qTxt(r))}" aria-label="إلغاء"><svg class="ic"><use href="#i-x"/></svg></button></li>`;
 function loadRecent() {
   updateBar();
   const items = store.recent(30);
@@ -728,6 +730,41 @@ async function offerRestore() {
   await store.setMeta('restoreAsked', true);
   if (await askConfirm('وُجدت نسخة احتياطية سابقة على هذا الجهاز. هل تريد استعادتها؟', 'استعادة')) await doRestore(text, 'auto');
 }
+
+/* ---------- الإرجاع ---------- */
+let rSel = null;
+function renderReturnList() {
+  const q = $('rq').value.trim();
+  const items = q ? store.searchCounted(q, 20) : [];
+  $('rResults').innerHTML = !q ? '' : items.length ? items.map((p, i) =>
+    `<button type="button" class="result" data-i="${i}"><span>${esc(p.name)}<small>${esc(p.unit)} · ${pf.format(p.price)}</small></span><span class="cnt">${nf.format(p.counted)}</span></button>`).join('')
+    : '<div class="info">لا يوجد صنف مجرود مطابق</div>';
+  $('rResults')._items = items;
+}
+$('rq').addEventListener('input', () => { $('rPanel').hidden = true; renderReturnList(); });
+$('rResults').addEventListener('click', ev => {
+  const b = ev.target.closest('.result'); if (!b) return;
+  rSel = $('rResults')._items[+b.dataset.i];
+  $('rName').textContent = rSel.name;
+  $('rPrice').textContent = pf.format(rSel.price);
+  $('rHave').textContent = nf.format(rSel.counted) + ' ' + rSel.unit;
+  $('rQty').value = 1; updateRVal();
+  $('rPanel').hidden = false; $('rResults').innerHTML = ''; closeKeyboard();
+});
+function updateRVal() { const q = Number($('rQty').value) || 0; $('rVal').textContent = rSel ? mf.format(q * rSel.price) : '0.00'; }
+$('rQty').addEventListener('input', updateRVal);
+$('rGo').addEventListener('click', async () => {
+  if (!rSel) return;
+  const q = Number($('rQty').value);
+  if (!(q > 0)) { toast('اكتب الكمية المرجعة', 'err'); return; }
+  if (q > rSel.counted) { toast('الكمية أكبر من المعدود (' + nf.format(rSel.counted) + ')', 'err'); return; }
+  if (!(await askConfirm(`إرجاع ${nf.format(q)} ${rSel.unit} من «${rSel.name}»؟\nسيُخصم ${mf.format(q * rSel.price)} من إجمالي الجرد.`, 'تأكيد الإرجاع'))) return;
+  try {
+    const r = await store.addReturn(rSel.id, q);
+    toast(`تم إرجاع ${nf.format(r.qty)} ${r.unit} وخُصم ${mf.format(r.value)}`, 'ok');
+    rSel = null; $('rPanel').hidden = true; $('rq').value = ''; renderReturnList(); renderStats(); updateBar();
+  } catch (e) { toast(e.message, 'err'); }
+});
 
 /* ---------- إضافة صنف يدوي ---------- */
 $('mnChips').innerHTML = TAX_CHIPS.map(([v, t]) => `<button type="button" data-v="${v}">${t}</button>`).join('');

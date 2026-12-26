@@ -373,6 +373,36 @@
       return { id: entry.id, name: p.name, unit: p.unit, counted: counted(productId) };
     }
 
+    /** بحث في الأصناف المجرودة على هذا الجهاز فقط (للإرجاع) */
+    function searchCounted(text, limit) {
+      const m = makeMatcher(text);
+      if (!m) return [];
+      const out = [];
+      for (const p of S.products.values()) {
+        const own = ownCount(p.id);
+        if (own > 0 && m(p)) out.push({ id: p.id, name: p.name, unit: p.unit, barcode: p.barcode || '', counted: own, price: r3(money(p).gross) });
+        if (out.length >= (limit || 20)) break;
+      }
+      return out;
+    }
+
+    /** إرجاع: ينقص من المعدود ويخصم قيمته من الإجمالي (سطر بكمية سالبة) */
+    async function addReturn(productId, qty, counter) {
+      const p = S.products.get(productId);
+      if (!p) throw new Error('الصنف غير موجود');
+      qty = r3(Number(qty));
+      if (!isFinite(qty) || qty <= 0) throw new Error('الكمية غير صحيحة');
+      const own = ownCount(productId);
+      if (qty > own) throw new Error('الكمية أكبر من المعدود (' + own + ')');
+      const entry = { id: S.nextCountId, productId, qty: -qty, ret: true, counter: counter || 'هذا الجهاز', ts: Date.now() };
+      await write('counts', t => t.objectStore('counts').put(entry));
+      S.nextCountId++;
+      S.counts.push(entry);
+      const left = r3(counted(productId) - qty);
+      if (left > 0) S.totals.set(productId, left); else S.totals.delete(productId);
+      return { name: p.name, unit: p.unit, qty, value: r3(qty * money(p).gross), counted: left };
+    }
+
     async function undoCount(id) {
       let i = -1;
       for (let k = S.counts.length - 1; k >= 0; k--) if (S.counts[k].id === id) { i = k; break; }
@@ -427,7 +457,7 @@
         const c = S.counts[i];
         if (String(c.counter).startsWith('دمج:')) continue; // أسطر الدمج لا تُلغى سطراً سطراً
         const p = S.products.get(c.productId);
-        out.push({ id: c.id, qty: c.qty, name: p ? p.name : '؟', unit: p ? p.unit : '', ts: c.ts });
+        out.push({ id: c.id, qty: c.qty, ret: !!c.ret, name: p ? p.name : '؟', unit: p ? p.unit : '', ts: c.ts });
       }
       return out;
     }
@@ -766,7 +796,7 @@
     }
 
     return {
-      snapshot, restoreSnapshot, onChange: f => { changeCb = f; },
+      searchCounted, addReturn, snapshot, restoreSnapshot, onChange: f => { changeCb = f; },
       init, getMeta, setMeta, importProducts, addProduct, lookup, lookupAll, addCount, undoCount, recent,
       getProduct: id => { const x = S.products.get(id); return x ? view(x) : null; },
       updateProduct, topCounted, ownCount, setOwnCount, bulkSetTax, countMatching, taxReport, exportTaxCsv, exportTaxDefsCsv, importTaxDefs, reportPack, TAX_RATES,

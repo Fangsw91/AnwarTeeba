@@ -1,6 +1,6 @@
 {
   "name": "inventory-offline",
-  "version": "1.4.5",
+  "version": "1.5.0",
   "private": true,
   "description": "تطبيق جرد السوبرماركت (أوفلاين)",
   "scripts": {
